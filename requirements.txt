@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+motor
+passlib[bcrypt]
+python-jose[cryptography]
+python-dotenv
+ultralytics
+opencv-python
+Pillow
+Jinja2
+numpy

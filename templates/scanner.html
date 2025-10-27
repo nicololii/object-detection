@@ -1,0 +1,295 @@
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Live Object Detection</title>
+    <style>
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            background-color: #f4f4f9; 
+            margin: 0;
+            padding: 20px;
+        }
+        h1 { 
+            color: #333; 
+        }
+        #container { 
+            position: relative; 
+            width: 640px; 
+            height: 480px; 
+            border: 2px solid #ccc; 
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            background-color: #000;
+        }
+        #video, #canvas { 
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+        }
+        #video { 
+            z-index: 1; 
+        }
+        #canvas { 
+            z-index: 2; /* Canvas on top to draw boxes */
+        }
+    </style>
+</head>
+<body>
+    <h1>Live Object Detection Scanner 📹</h1>
+    <div id="container">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="canvas"></canvas>
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const ws = new WebSocket(`ws://${window.location.host}/ws/detect`);
+
+        // 1. Get webcam access
+        async function setupWebcam() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = stream;
+                video.onloadedmetadata = () => {
+                    // Set canvas dimensions to match the video feed
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                };
+            } catch (err) {
+                console.error("Error accessing webcam:", err);
+                alert("Could not access webcam. Please ensure permissions are granted.");
+            }
+        }
+
+        // 2. Setup WebSocket connection listeners
+        ws.onopen = () => console.log("✅ WebSocket connection established.");
+        ws.onerror = (error) => console.error("❌ WebSocket Error: ", error);
+        ws.onclose = () => console.log("⚪ WebSocket connection closed.");
+        
+        // 3. Listen for detection results from the server
+        ws.onmessage = (event) => {
+            const detections = JSON.parse(event.data);
+            
+            // Log received data to the browser console for debugging
+            if (detections.total_objects > 0) {
+                console.log("Received from server:", detections);
+            }
+
+            drawBoxes(detections);
+        };
+
+        // 4. Send video frames to the server (e.g., 10 times per second)
+        setInterval(() => {
+            if (ws.readyState === WebSocket.OPEN && video.readyState === 4) {
+                // Draw current video frame to a temporary canvas
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = video.videoWidth;
+                tempCanvas.height = video.videoHeight;
+                const tempCtx = tempCanvas.getContext('2d');
+                tempCtx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
+                
+                // Send the frame as a high-quality JPEG blob
+                tempCanvas.toBlob(blob => {
+                    if (blob) ws.send(blob);
+                }, 'image/jpeg', 0.9); // Quality set to 90%
+            }
+        }, 100); // 100ms = 10 frames per second
+
+        // 5. Function to draw bounding boxes on the main canvas
+        function drawBoxes(data) {
+            // Clear previous boxes from the canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height); 
+
+            if (data && data.detections) {
+                data.detections.forEach(det => {
+                    const [x1, y1, x2, y2] = det.bounding_box;
+                    const label = `${det.class_name} (${(det.confidence * 100).toFixed(0)}%)`;
+                    
+                    // Box styling
+                    ctx.strokeStyle = '#00FF00'; // Green
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+                    
+                    // Label styling
+                    ctx.fillStyle = '#00FF00';
+                    ctx.font = '16px sans-serif';
+                    ctx.fillText(label, x1, y1 > 20 ? y1 - 10 : 20);
+                });
+            }
+        }
+
+        // Start the process
+        setupWebcam();
+    </script>
+</body>
+</html> -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Live Object Detection</title>
+    <style>
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            background-color: #f4f4f9; 
+            margin: 0;
+            padding: 20px;
+        }
+        h1 { 
+            color: #333; 
+        }
+        #container { 
+            position: relative; 
+            width: 640px; 
+            height: 480px; 
+            border: 2px solid #ccc; 
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            background-color: #000;
+        }
+        #video, #canvas { 
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+        }
+        #video { 
+            z-index: 1; 
+        }
+        #canvas { 
+            z-index: 2; /* Canvas on top to draw boxes */
+        }
+        #logoutButton {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            padding: 8px 16px;
+            cursor: pointer;
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <button id="logoutButton">Logout</button>
+    <h1>Live Object Detection Scanner 📹</h1>
+    <div id="container">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="canvas"></canvas>
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        // 1. Authentication Check
+        const token = localStorage.getItem('accessToken');
+        if (!token) {
+            // If no token is found, redirect to the login page
+            alert("You are not logged in. Redirecting to login page.");
+            window.location.href = '/'; 
+        }
+
+        // 2. Setup WebSocket connection with the token
+        const ws = new WebSocket(`ws://${window.location.host}/ws/detect?token=${token}`);
+
+        // 3. Get webcam access
+        async function setupWebcam() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = stream;
+                video.onloadedmetadata = () => {
+                    // Set canvas dimensions to match the video feed
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                };
+            } catch (err) {
+                console.error("Error accessing webcam:", err);
+                alert("Could not access webcam. Please ensure permissions are granted.");
+            }
+        }
+
+        // 4. Setup WebSocket connection listeners
+        ws.onopen = () => console.log("✅ WebSocket connection established.");
+        ws.onerror = (error) => console.error("❌ WebSocket Error: ", error);
+        ws.onclose = (event) => {
+            console.log("⚪ WebSocket connection closed.", event.reason);
+            if (event.code === 4001) { // Custom code for token expiry/invalid
+                 alert("Your session has expired. Please log in again.");
+                 localStorage.removeItem('accessToken');
+                 window.location.href = '/';
+            }
+        };
+        
+        // 5. Listen for detection results from the server
+        ws.onmessage = (event) => {
+            const detections = JSON.parse(event.data);
+            
+            if (detections.total_objects > 0) {
+                console.log("Received from server:", detections);
+            }
+
+            drawBoxes(detections);
+        };
+
+        // 6. Send video frames to the server
+        setInterval(() => {
+            if (ws.readyState === WebSocket.OPEN && video.readyState === 4 && video.videoWidth > 0) {
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = video.videoWidth;
+                tempCanvas.height = video.videoHeight;
+                const tempCtx = tempCanvas.getContext('2d');
+                tempCtx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
+                
+                tempCanvas.toBlob(blob => {
+                    if (blob) ws.send(blob);
+                }, 'image/jpeg', 0.9);
+            }
+        }, 100); // 100ms = 10 frames per second
+
+        // 7. Function to draw bounding boxes
+        function drawBoxes(data) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height); 
+            if (data && data.detections) {
+                data.detections.forEach(det => {
+                    const [x1, y1, x2, y2] = det.bounding_box;
+                    const label = `${det.class_name} (${(det.confidence * 100).toFixed(0)}%)`;
+                    
+                    ctx.strokeStyle = '#00FF00';
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+                    
+                    ctx.fillStyle = '#00FF00';
+                    ctx.font = '16px sans-serif';
+                    ctx.fillText(label, x1, y1 > 20 ? y1 - 10 : 20);
+                });
+            }
+        }
+        
+        // 8. Logout functionality
+        document.getElementById('logoutButton').addEventListener('click', () => {
+            localStorage.removeItem('accessToken');
+            ws.close(); // Gracefully close the websocket connection
+            window.location.href = '/';
+        });
+
+        // Start the process
+        setupWebcam();
+    </script>
+</body>
+</html>
