@@ -5,8 +5,8 @@ A full-stack web application that performs real-time object detection using YOLO
 ## Key Features
 
 * **Real-Time Detection:** Uses your webcam for live object detection.
-* **Static Image Upload:** (This is a feature you have in your code, add it!)
 * **Secure Authentication:** JWT-based login and registration system with password hashing (bcrypt).
 * **Detection History:** Saves all detection results to a MongoDB database, linked to your user account.
 * **Asynchronous Backend:** Built with FastAPI and `motor` for non-blocking database operations.
+
 
